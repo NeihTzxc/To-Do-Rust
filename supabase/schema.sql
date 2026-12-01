@@ -75,6 +75,7 @@ CREATE TRIGGER set_tasks_updated_at
     EXECUTE FUNCTION public.handle_tasks_updated_at();
 
 -- 7. Migration cho bảng tasks đã tồn tại (chạy an toàn nhiều lần)
+-- Nếu is_all_day đã tồn tại dưới kiểu INTEGER, chạy migrate_is_all_day_boolean.sql trước để đổi sang BOOLEAN.
 ALTER TABLE public.tasks ADD COLUMN IF NOT EXISTS is_all_day BOOLEAN NOT NULL DEFAULT FALSE;
 ALTER TABLE public.tasks ADD COLUMN IF NOT EXISTS recurrence_rule TEXT;
 

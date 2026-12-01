@@ -10,6 +10,7 @@ import CalendarView from '@/components/CalendarView.vue';
 import TaskDetailPanel from '@/components/TaskDetailPanel.vue';
 import SearchModal from '@/components/SearchModal.vue';
 import AuthModal from '@/components/AuthModal.vue';
+import SettingsModal from '@/components/SettingsModal.vue';
 import {
   List,
   Kanban,
@@ -38,7 +39,9 @@ function handleGlobalKeydown(e: KeyboardEvent) {
     return;
   }
   if (e.key === 'Escape') {
-    if (store.isSearchModalOpen) {
+    if (store.isSettingsModalOpen) {
+      store.closeSettingsModal();
+    } else if (store.isSearchModalOpen) {
       store.closeSearchModal();
     } else if (store.selectedTaskId) {
       store.selectTask(null);
@@ -178,5 +181,6 @@ const currentFilterTitle = computed(() => {
 
     <!-- Supabase Auth & Cloud Sync Modal -->
     <AuthModal />
+    <SettingsModal />
   </div>
 </template>

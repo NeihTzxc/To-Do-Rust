@@ -4,6 +4,9 @@ import { useTaskStore } from '@/stores/taskStore';
 import type { Priority, TaskStatus } from '@/types/task';
 import { localDateKey, parseDateKey, startOfDayMs, endOfDayMs } from '@/utils/calendarTask';
 import RecurrenceSelector from '@/components/RecurrenceSelector.vue';
+import DateInput from '@/components/DateInput.vue';
+import { formatDate, formatTime } from '@/utils/dateTimeFormat';
+import TimeInput from '@/components/TimeInput.vue';
 import {
   X,
   Trash2,
@@ -148,8 +151,7 @@ async function handleDelete() {
   }
 }
 
-function onDateChange(e: Event) {
-  const val = (e.target as HTMLInputElement).value;
+function onDateChange(val: string) {
   if (val) {
     const parts = val.split('-');
     const d = new Date(parseInt(parts[0]), parseInt(parts[1]) - 1, parseInt(parts[2]), 23, 59, 59);
@@ -187,8 +189,7 @@ const formattedEndTime = computed(() => {
   return `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
 });
 
-function onStartTimeChange(e: Event) {
-  const val = (e.target as HTMLInputElement).value;
+function onStartTimeChange(val: string) {
   if (!val) {
     startTime.value = null;
     return;
@@ -209,8 +210,7 @@ function onStartTimeChange(e: Event) {
   }
 }
 
-function onEndTimeChange(e: Event) {
-  const val = (e.target as HTMLInputElement).value;
+function onEndTimeChange(val: string) {
   if (!val) {
     endTime.value = null;
     return;
@@ -231,8 +231,7 @@ const formattedRangeEnd = computed(() => {
   return localDateKey(new Date(endTime.value));
 });
 
-function onRangeStartChange(e: Event) {
-  const val = (e.target as HTMLInputElement).value;
+function onRangeStartChange(val: string) {
   if (!val) return;
   const sDate = parseDateKey(val);
   startTime.value = startOfDayMs(sDate);
@@ -242,8 +241,7 @@ function onRangeStartChange(e: Event) {
   dueDate.value = endTime.value;
 }
 
-function onRangeEndChange(e: Event) {
-  const val = (e.target as HTMLInputElement).value;
+function onRangeEndChange(val: string) {
   if (!val) return;
   const eDate = parseDateKey(val);
   endTime.value = endOfDayMs(eDate);
@@ -253,8 +251,7 @@ function onRangeEndChange(e: Event) {
   dueDate.value = endTime.value;
 }
 
-function onAllDayDateChange(e: Event) {
-  const val = (e.target as HTMLInputElement).value;
+function onAllDayDateChange(val: string) {
   if (!val) return;
   const d = parseDateKey(val);
   startTime.value = startOfDayMs(d);
@@ -263,14 +260,8 @@ function onAllDayDateChange(e: Event) {
 }
 
 function formatDateTime(timestamp: number): string {
-  const d = new Date(timestamp);
-  return d.toLocaleString('vi-VN', {
-    day: '2-digit',
-    month: '2-digit',
-    year: 'numeric',
-    hour: '2-digit',
-    minute: '2-digit',
-  });
+  const date = new Date(timestamp);
+  return `${formatDate(date, store.dateFormat)} ${formatTime(date, store.timeFormat)}`;
 }
 </script>
 
@@ -395,12 +386,7 @@ function formatDateTime(timestamp: number): string {
             <span>Ngày đến hạn</span>
           </div>
           <div class="flex items-center gap-1">
-            <input
-              type="date"
-              :value="formattedInputDate"
-              @change="onDateChange"
-              class="bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-md px-2.5 py-1.5 text-slate-700 dark:text-slate-200 outline-none text-sm focus:border-blue-500"
-            />
+            <DateInput :value="formattedInputDate" @change="onDateChange" class="flex-1" />
             <button
               v-if="dueDate"
               type="button"
@@ -446,47 +432,22 @@ function formatDateTime(timestamp: number): string {
 
           <!-- Mode: Theo giờ (Time-blocking) -->
           <div v-if="scheduleMode === 'time_block'" class="flex items-center gap-1.5">
-            <input
-              type="time"
-              :value="formattedStartTime"
-              @change="onStartTimeChange"
-              class="flex-1 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-md px-2.5 py-1.5 text-slate-700 dark:text-slate-200 outline-none text-sm focus:border-blue-500"
-            />
+            <TimeInput :value="formattedStartTime" @change="onStartTimeChange" class="flex-1" />
             <span class="text-slate-400">→</span>
-            <input
-              type="time"
-              :value="formattedEndTime"
-              @change="onEndTimeChange"
-              class="flex-1 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-md px-2.5 py-1.5 text-slate-700 dark:text-slate-200 outline-none text-sm focus:border-blue-500"
-            />
+            <TimeInput :value="formattedEndTime" @change="onEndTimeChange" class="flex-1" />
           </div>
 
           <!-- Mode: Cả ngày (All-day) -->
           <div v-else-if="scheduleMode === 'all_day'" class="flex items-center justify-between gap-2 text-xs">
             <span class="text-slate-500 dark:text-slate-400">Ngày thực hiện:</span>
-            <input
-              type="date"
-              :value="formattedRangeStart || formattedInputDate"
-              @change="onAllDayDateChange"
-              class="bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-md px-2.5 py-1.5 text-slate-700 dark:text-slate-200 outline-none text-sm focus:border-blue-500"
-            />
+            <DateInput :value="formattedRangeStart || formattedInputDate" @change="onAllDayDateChange" class="flex-1" />
           </div>
 
           <!-- Mode: Nhiều ngày (Date Range) -->
           <div v-else-if="scheduleMode === 'date_range'" class="flex items-center gap-1.5">
-            <input
-              type="date"
-              :value="formattedRangeStart"
-              @change="onRangeStartChange"
-              class="flex-1 min-w-0 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-md px-2 py-1.5 text-slate-700 dark:text-slate-200 outline-none text-xs focus:border-blue-500"
-            />
+            <DateInput :value="formattedRangeStart" @change="onRangeStartChange" class="flex-1" />
             <span class="text-slate-400">→</span>
-            <input
-              type="date"
-              :value="formattedRangeEnd"
-              @change="onRangeEndChange"
-              class="flex-1 min-w-0 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-md px-2 py-1.5 text-slate-700 dark:text-slate-200 outline-none text-xs focus:border-blue-500"
-            />
+            <DateInput :value="formattedRangeEnd" @change="onRangeEndChange" class="flex-1" />
           </div>
         </div>
 

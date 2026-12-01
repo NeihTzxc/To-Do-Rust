@@ -153,6 +153,43 @@ async fn test_deserialize_and_upsert_supabase_task() {
     assert_eq!(active_tasks[0].sync_status, "synced");
 }
 
+#[test]
+fn test_deserialize_legacy_supabase_all_day_values() {
+    use rust_task_mgr_lib::domain::task::Task;
+
+    let base = serde_json::json!({
+        "id": "01a20817-3654-7698-937b-5637aa9652b6",
+        "user_id": "fdeaf58c-4352-4949-9507-76c9809f16aa",
+        "title": "Legacy task",
+        "description": null,
+        "status": "todo",
+        "priority": 2,
+        "due_date": null,
+        "start_time": null,
+        "end_time": null,
+        "recurrence_rule": null,
+        "created_at": 1795432068692_i64,
+        "updated_at": 1795432507157_i64,
+        "deleted_at": null
+    });
+
+    for (value, expected) in [
+        (serde_json::json!(0), false),
+        (serde_json::json!(1), true),
+        (serde_json::json!(false), false),
+        (serde_json::json!(true), true),
+    ] {
+        let mut row = base.clone();
+        row["is_all_day"] = value;
+        let task: Task = serde_json::from_value(row).expect("valid Supabase task");
+        assert_eq!(task.is_all_day, expected);
+    }
+
+    let mut invalid = base;
+    invalid["is_all_day"] = serde_json::json!(2);
+    assert!(serde_json::from_value::<Task>(invalid).is_err());
+}
+
 #[tokio::test]
 async fn test_sync_engine_fallback_when_offline() {
     use std::sync::Arc;

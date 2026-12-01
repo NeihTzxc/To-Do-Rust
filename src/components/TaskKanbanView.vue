@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { ref, computed } from 'vue';
 import { useTaskStore } from '@/stores/taskStore';
+import { formatDate } from '@/utils/dateTimeFormat';
 import type { Task, TaskStatus, Priority } from '@/types/task';
 import {
   Calendar,
@@ -120,7 +121,7 @@ function formatTaskDate(timestamp: number | null): { text: string; isOverdue: bo
   if (isSameDay) return { text: 'Hôm nay', isOverdue: false };
   if (isTomorrow) return { text: 'Ngày mai', isOverdue: false };
   return {
-    text: `${d.getDate()}/${d.getMonth() + 1}`,
+    text: formatDate(d, store.dateFormat),
     isOverdue,
   };
 }

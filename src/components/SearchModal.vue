@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { ref, computed, watch, nextTick, onMounted, onUnmounted } from 'vue';
 import { useTaskStore } from '@/stores/taskStore';
+import { formatDate, formatTime } from '@/utils/dateTimeFormat';
 import type { Task, Priority } from '@/types/task';
 import {
   Search,
@@ -171,13 +172,13 @@ function formatTaskTime(task: Task): string | null {
   if (task.start_time && task.end_time) {
     const s = new Date(task.start_time);
     const e = new Date(task.end_time);
-    const sStr = `${String(s.getHours()).padStart(2, '0')}:${String(s.getMinutes()).padStart(2, '0')}`;
-    const eStr = `${String(e.getHours()).padStart(2, '0')}:${String(e.getMinutes()).padStart(2, '0')}`;
-    const dateStr = s.toLocaleDateString('vi-VN', { day: '2-digit', month: '2-digit' });
+    const sStr = formatTime(s, store.timeFormat);
+    const eStr = formatTime(e, store.timeFormat);
+    const dateStr = formatDate(s, store.dateFormat);
     return `${dateStr} ${sStr}-${eStr}`;
   }
   if (task.due_date) {
-    return new Date(task.due_date).toLocaleDateString('vi-VN', { day: '2-digit', month: '2-digit' });
+    return formatDate(new Date(task.due_date), store.dateFormat);
   }
   return null;
 }

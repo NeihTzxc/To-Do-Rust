@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { ref, computed } from 'vue';
 import { useTaskStore } from '@/stores/taskStore';
+import { formatDate, formatTime } from '@/utils/dateTimeFormat';
 import {
   X,
   User,
@@ -37,7 +38,7 @@ const userInitial = computed(() => {
 const formattedLastSync = computed(() => {
   if (!store.syncState.last_synced_at) return 'Chưa có';
   const d = new Date(store.syncState.last_synced_at);
-  return d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' }) + ' ' + d.toLocaleDateString();
+  return `${formatTime(d, store.timeFormat)} ${formatDate(d, store.dateFormat)}`;
 });
 
 async function handleSubmit() {
@@ -73,7 +74,7 @@ function handleClose() {
       @keydown.esc="handleClose"
     >
       <div
-        class="w-full max-w-md bg-white dark:bg-slate-900 border border-slate-200/90 dark:border-slate-800 rounded-2xl shadow-2xl overflow-hidden flex flex-col transition-all duration-200"
+        class="w-full max-w-md max-h-[90vh] bg-white dark:bg-slate-900 border border-slate-200/90 dark:border-slate-800 rounded-2xl shadow-2xl overflow-hidden flex flex-col transition-all duration-200"
       >
         <!-- Modal Top Bar -->
         <div class="flex items-center justify-between px-6 pt-5 pb-3 border-b border-slate-100 dark:border-slate-800/80">
@@ -121,7 +122,7 @@ function handleClose() {
         </div>
 
         <!-- Body Content -->
-        <div class="p-6">
+        <div class="p-6 overflow-y-auto">
           <!-- GUEST / NOT LOGGED IN FORM -->
           <div v-if="!store.isLoggedIn" class="space-y-4">
             <!-- Informational Banner -->
