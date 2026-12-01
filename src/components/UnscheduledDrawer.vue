@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { ref, computed } from 'vue';
 import { useTaskStore } from '@/stores/taskStore';
+import { formatDate } from '@/utils/dateTimeFormat';
 import type { Task, Priority } from '@/types/task';
 import {
   ListPlus,
@@ -164,7 +165,7 @@ function getPriorityColor(p: Priority): string {
             </span>
 
             <span v-if="task.due_date" class="truncate">
-              Hạn: {{ new Date(task.due_date).toLocaleDateString('vi-VN', { day: '2-digit', month: '2-digit' }) }}
+              Hạn: {{ formatDate(new Date(task.due_date), store.dateFormat) }}
             </span>
           </div>
         </div>

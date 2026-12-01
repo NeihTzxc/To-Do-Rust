@@ -12,6 +12,9 @@ import UnscheduledDrawer from '@/components/UnscheduledDrawer.vue';
 import CalendarTimeGrid from '@/components/CalendarTimeGrid.vue';
 import CalendarMonthGrid from '@/components/CalendarMonthGrid.vue';
 import RecurrenceSelector from '@/components/RecurrenceSelector.vue';
+import DateInput from '@/components/DateInput.vue';
+import { formatDate, formatTime } from '@/utils/dateTimeFormat';
+import TimeInput from '@/components/TimeInput.vue';
 import {
   ChevronLeft,
   ChevronRight,
@@ -88,8 +91,7 @@ function setModalScheduleMode(mode: 'time_block' | 'all_day' | 'date_range') {
   }
 }
 
-function onModalRangeStartChange(e: Event) {
-  const val = (e.target as HTMLInputElement).value;
+function onModalRangeStartChange(val: string) {
   if (!val) return;
   const s = parseDateKey(val);
   newStartTime.value = startOfDayMs(s);
@@ -98,8 +100,7 @@ function onModalRangeStartChange(e: Event) {
   }
 }
 
-function onModalRangeEndChange(e: Event) {
-  const val = (e.target as HTMLInputElement).value;
+function onModalRangeEndChange(val: string) {
   if (!val) return;
   const end = parseDateKey(val);
   newEndTime.value = endOfDayMs(end);
@@ -137,8 +138,7 @@ const formattedModalEndTime = computed(() => {
   return `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
 });
 
-function onModalStartTimeChange(e: Event) {
-  const val = (e.target as HTMLInputElement).value;
+function onModalStartTimeChange(val: string) {
   if (!val || !newStartTime.value) return;
   const [h, m] = val.split(':').map(Number);
   const d = new Date(newStartTime.value);
@@ -149,8 +149,7 @@ function onModalStartTimeChange(e: Event) {
   }
 }
 
-function onModalEndTimeChange(e: Event) {
-  const val = (e.target as HTMLInputElement).value;
+function onModalEndTimeChange(val: string) {
   if (!val || !newEndTime.value) return;
   const [h, m] = val.split(':').map(Number);
   const d = new Date(newEndTime.value);
@@ -281,9 +280,9 @@ function onModalEndTimeChange(e: Event) {
               <div>
                 <p class="text-sm font-semibold text-slate-800 dark:text-slate-100">{{ task.title }}</p>
                 <p class="text-xs text-slate-400 mt-0.5">
-                  {{ new Date(task.start_time!).toLocaleString('vi-VN', { dateStyle: 'short', timeStyle: 'short' }) }}
+                  {{ formatDate(new Date(task.start_time!), store.dateFormat) }} {{ formatTime(new Date(task.start_time!), store.timeFormat) }}
                   -
-                  {{ new Date(task.end_time!).toLocaleTimeString('vi-VN', { timeStyle: 'short' }) }}
+                  {{ formatTime(new Date(task.end_time!), store.timeFormat) }}
                 </p>
               </div>
               <span
@@ -387,48 +386,23 @@ function onModalEndTimeChange(e: Event) {
           <div v-if="newScheduleMode === 'time_block'" class="flex items-center gap-2 text-xs">
             <Clock class="w-4 h-4 text-slate-400 flex-shrink-0" />
             <div class="flex items-center gap-1.5 flex-1">
-              <input
-                type="time"
-                :value="formattedModalStartTime"
-                @change="onModalStartTimeChange"
-                class="flex-1 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-md px-2 py-1 text-slate-700 dark:text-slate-200 outline-none text-xs"
-              />
+              <TimeInput :value="formattedModalStartTime" @change="onModalStartTimeChange" class="flex-1" />
               <span class="text-slate-400">→</span>
-              <input
-                type="time"
-                :value="formattedModalEndTime"
-                @change="onModalEndTimeChange"
-                class="flex-1 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-md px-2 py-1 text-slate-700 dark:text-slate-200 outline-none text-xs"
-              />
+              <TimeInput :value="formattedModalEndTime" @change="onModalEndTimeChange" class="flex-1" />
             </div>
           </div>
 
           <!-- All-day Date Input -->
           <div v-else-if="newScheduleMode === 'all_day'" class="flex items-center justify-between gap-2 text-xs">
             <span class="text-slate-500 dark:text-slate-400">Ngày:</span>
-            <input
-              type="date"
-              :value="newStartTime ? localDateKey(new Date(newStartTime)) : ''"
-              @change="onModalRangeStartChange"
-              class="bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-md px-2 py-1 text-slate-700 dark:text-slate-200 outline-none text-xs"
-            />
+            <DateInput :value="newStartTime ? localDateKey(new Date(newStartTime)) : ''" @change="onModalRangeStartChange" class="flex-1" />
           </div>
 
           <!-- Multi-day Date Range Input -->
           <div v-else class="flex items-center gap-1.5 text-xs">
-            <input
-              type="date"
-              :value="newStartTime ? localDateKey(new Date(newStartTime)) : ''"
-              @change="onModalRangeStartChange"
-              class="flex-1 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-md px-2 py-1 text-slate-700 dark:text-slate-200 outline-none text-xs"
-            />
+            <DateInput :value="newStartTime ? localDateKey(new Date(newStartTime)) : ''" @change="onModalRangeStartChange" class="flex-1" />
             <span class="text-slate-400">→</span>
-            <input
-              type="date"
-              :value="newEndTime ? localDateKey(new Date(newEndTime)) : ''"
-              @change="onModalRangeEndChange"
-              class="flex-1 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-md px-2 py-1 text-slate-700 dark:text-slate-200 outline-none text-xs"
-            />
+            <DateInput :value="newEndTime ? localDateKey(new Date(newEndTime)) : ''" @change="onModalRangeEndChange" class="flex-1" />
           </div>
 
           <!-- Recurrence Selector -->

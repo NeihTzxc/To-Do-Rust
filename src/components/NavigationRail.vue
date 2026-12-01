@@ -8,6 +8,7 @@ import {
   RefreshCw,
   Sun,
   Moon,
+  Settings,
   User,
   Power,
 } from 'lucide-vue-next';
@@ -129,6 +130,17 @@ const syncTooltip = computed(() => {
 
     <!-- Bottom: Theme Toggle & Sync Status duy nhất -->
     <div class="flex flex-col items-center gap-2.5 w-full px-1.5">
+      <button
+        type="button"
+        @click="store.openSettingsModal"
+        class="w-9 h-9 rounded-lg flex items-center justify-center transition-colors"
+        :class="store.isSettingsModalOpen ? 'bg-blue-50 dark:bg-blue-950/60 text-blue-600 dark:text-blue-400' : 'text-slate-500 dark:text-slate-400 hover:bg-slate-200/60 dark:hover:bg-slate-800/60 hover:text-slate-800 dark:hover:text-slate-200'"
+        title="Cài đặt hiển thị ngày và giờ"
+        aria-label="Cài đặt"
+      >
+        <Settings class="w-4 h-4" />
+      </button>
+
       <!-- Nút chuyển đổi Light/Dark Mode -->
       <button
         type="button"

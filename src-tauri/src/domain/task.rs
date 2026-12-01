@@ -147,6 +147,45 @@ impl fmt::Display for Priority {
     }
 }
 
+// Some older Supabase tables kept the SQLite-style 0/1 representation.
+// Accept it when reading tasks so one legacy row does not hide the online list.
+fn deserialize_bool_or_zero_one<'de, D>(deserializer: D) -> Result<bool, D::Error>
+where
+    D: serde::Deserializer<'de>,
+{
+    struct BoolOrZeroOne;
+
+    impl<'de> serde::de::Visitor<'de> for BoolOrZeroOne {
+        type Value = bool;
+
+        fn expecting(&self, formatter: &mut fmt::Formatter) -> fmt::Result {
+            formatter.write_str("a boolean or integer 0/1")
+        }
+
+        fn visit_bool<E: serde::de::Error>(self, value: bool) -> Result<bool, E> {
+            Ok(value)
+        }
+
+        fn visit_i64<E: serde::de::Error>(self, value: i64) -> Result<bool, E> {
+            match value {
+                0 => Ok(false),
+                1 => Ok(true),
+                _ => Err(E::custom("expected 0 or 1 for is_all_day")),
+            }
+        }
+
+        fn visit_u64<E: serde::de::Error>(self, value: u64) -> Result<bool, E> {
+            match value {
+                0 => Ok(false),
+                1 => Ok(true),
+                _ => Err(E::custom("expected 0 or 1 for is_all_day")),
+            }
+        }
+    }
+
+    deserializer.deserialize_any(BoolOrZeroOne)
+}
+
 fn default_sync_status() -> String {
     "synced".to_string()
 }
@@ -166,7 +205,7 @@ pub struct Task {
     pub due_date: Option<i64>,
     pub start_time: Option<i64>,
     pub end_time: Option<i64>,
-    #[serde(default)]
+    #[serde(default, deserialize_with = "deserialize_bool_or_zero_one")]
     pub is_all_day: bool,
     pub recurrence_rule: Option<String>,
     #[serde(default = "default_now")]

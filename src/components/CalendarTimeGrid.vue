@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { ref, computed, onMounted, onUnmounted } from 'vue';
 import { useTaskStore } from '@/stores/taskStore';
+import { formatTime } from '@/utils/dateTimeFormat';
 import type { Task, Priority } from '@/types/task';
 import {
   calendarInterval,
@@ -111,7 +112,7 @@ const currentTimeIndicator = computed(() => {
 
   const totalMinutes = (currentHour - startHour) * 60 + currentMin;
   const top = totalMinutes * MINUTE_HEIGHT;
-  const timeStr = `${String(currentHour).padStart(2, '0')}:${String(currentMin).padStart(2, '0')}`;
+  const timeStr = formatTime(now, store.timeFormat);
 
   return { top, timeStr };
 });
@@ -261,8 +262,8 @@ function formatTaskTime(task: Task): string {
   if (!task.start_time || !task.end_time) return '';
   const s = new Date(task.start_time);
   const e = new Date(task.end_time);
-  const sStr = `${String(s.getHours()).padStart(2, '0')}:${String(s.getMinutes()).padStart(2, '0')}`;
-  const eStr = `${String(e.getHours()).padStart(2, '0')}:${String(e.getMinutes()).padStart(2, '0')}`;
+  const sStr = formatTime(s, store.timeFormat);
+  const eStr = formatTime(e, store.timeFormat);
   return `${sStr} - ${eStr}`;
 }
 
@@ -456,12 +457,7 @@ async function stopResizing() {
           :style="{ height: `${HOUR_ROW_HEIGHT}px` }"
         >
           <span class="relative -top-2.5 font-medium">
-            <template v-if="h === 12">
-              <span class="text-blue-500 font-semibold">Noon</span>
-            </template>
-            <template v-else>
-              {{ String(h).padStart(2, '0') }}:00
-            </template>
+            {{ formatTime(new Date(2000, 0, 1, h), store.timeFormat) }}
           </span>
         </div>
       </div>

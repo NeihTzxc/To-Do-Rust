@@ -1,4 +1,5 @@
 import { defineStore } from 'pinia';
+import type { DateFormat, TimeFormat } from '@/utils/dateTimeFormat';
 import { invoke } from '@tauri-apps/api/core';
 import { listen } from '@tauri-apps/api/event';
 import type {
@@ -137,11 +138,14 @@ export const useTaskStore = defineStore('tasks', {
       error_message: null,
     } as SyncStatusState,
     isAuthModalOpen: false,
+    isSettingsModalOpen: false,
     authLoading: false,
     authError: null as string | null,
     syncTriggerLoading: false,
     closeToTray: true,
     notificationsEnabled: true,
+    dateFormat: 'dd-mm-yyyy' as DateFormat,
+    timeFormat: '24h' as TimeFormat,
     isTauriEnv: typeof window !== 'undefined' && '__TAURI_INTERNALS__' in window,
   }),
 
@@ -258,6 +262,11 @@ export const useTaskStore = defineStore('tasks', {
       }
       this.applyTheme();
 
+      const savedDateFormat = localStorage.getItem('date_format');
+      this.dateFormat = savedDateFormat === 'yyyy-mm-dd' ? 'yyyy-mm-dd' : 'dd-mm-yyyy';
+      const savedTimeFormat = localStorage.getItem('time_format');
+      this.timeFormat = savedTimeFormat === '12h' ? '12h' : '24h';
+
       const savedTray = localStorage.getItem('close_to_tray');
       this.closeToTray = savedTray === null ? true : savedTray === 'true';
       const savedNotify = localStorage.getItem('notifications_enabled');
@@ -313,6 +322,16 @@ export const useTaskStore = defineStore('tasks', {
         document.documentElement.classList.remove('dark');
         localStorage.setItem('theme', 'light');
       }
+    },
+
+    setDateFormat(format: DateFormat) {
+      this.dateFormat = format;
+      localStorage.setItem('date_format', format);
+    },
+
+    setTimeFormat(format: TimeFormat) {
+      this.timeFormat = format;
+      localStorage.setItem('time_format', format);
     },
 
     toggleTheme() {
@@ -649,6 +668,16 @@ export const useTaskStore = defineStore('tasks', {
         console.error('Lỗi tìm kiếm task:', err);
         return [];
       }
+    },
+
+    openSettingsModal() {
+      this.isAuthModalOpen = false;
+      this.isSearchModalOpen = false;
+      this.isSettingsModalOpen = true;
+    },
+
+    closeSettingsModal() {
+      this.isSettingsModalOpen = false;
     },
 
     openAuthModal() {

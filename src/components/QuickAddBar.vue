@@ -10,6 +10,9 @@ import {
   formatRecurrenceLabel,
 } from '@/utils/calendarTask';
 import RecurrenceSelector from '@/components/RecurrenceSelector.vue';
+import DateInput from '@/components/DateInput.vue';
+import { formatDate, formatTime } from '@/utils/dateTimeFormat';
+import TimeInput from '@/components/TimeInput.vue';
 import {
   Plus,
   Flag,
@@ -59,13 +62,13 @@ const formattedScheduleBadge = computed(() => {
   if (scheduleMode.value === 'date_range' && startTime.value && endTime.value) {
     const s = new Date(startTime.value);
     const e = new Date(endTime.value);
-    return `${s.getDate()}/${s.getMonth() + 1} → ${e.getDate()}/${e.getMonth() + 1}`;
+    return `${formatDate(s, store.dateFormat)} → ${formatDate(e, store.dateFormat)}`;
   }
   if (scheduleMode.value === 'time_block' && startTime.value && endTime.value) {
     const s = new Date(startTime.value);
     const e = new Date(endTime.value);
-    const tStr = `${String(s.getHours()).padStart(2, '0')}:${String(s.getMinutes()).padStart(2, '0')}-${String(e.getHours()).padStart(2, '0')}:${String(e.getMinutes()).padStart(2, '0')}`;
-    return `${s.getDate()}/${s.getMonth() + 1} ${tStr}`;
+    const tStr = `${formatTime(s, store.timeFormat)}-${formatTime(e, store.timeFormat)}`;
+    return `${formatDate(s, store.dateFormat)} ${tStr}`;
   }
   if (!dueDate.value) return null;
   const d = new Date(dueDate.value);
@@ -82,7 +85,7 @@ const formattedScheduleBadge = computed(() => {
     d.getMonth() === tomorrow.getMonth() &&
     d.getFullYear() === tomorrow.getFullYear();
 
-  const dayLabel = isSameDay ? 'Hôm nay' : isTomorrow ? 'Ngày mai' : `${d.getDate()}/${d.getMonth() + 1}`;
+  const dayLabel = isSameDay ? 'Hôm nay' : isTomorrow ? 'Ngày mai' : formatDate(d, store.dateFormat);
   return isAllDay.value ? `${dayLabel} (Cả ngày)` : dayLabel;
 });
 
@@ -145,8 +148,7 @@ function selectMode(mode: QuickScheduleMode) {
   }
 }
 
-function onCustomDateChange(e: Event) {
-  const val = (e.target as HTMLInputElement).value;
+function onCustomDateChange(val: string) {
   if (!val) {
     clearSchedule();
     return;
@@ -168,8 +170,7 @@ function onCustomDateChange(e: Event) {
   }
 }
 
-function onQuickTimeStartChange(e: Event) {
-  const val = (e.target as HTMLInputElement).value;
+function onQuickTimeStartChange(val: string) {
   if (!val || !startTime.value) return;
   const [h, m] = val.split(':').map(Number);
   const d = new Date(startTime.value);
@@ -180,8 +181,7 @@ function onQuickTimeStartChange(e: Event) {
   }
 }
 
-function onQuickTimeEndChange(e: Event) {
-  const val = (e.target as HTMLInputElement).value;
+function onQuickTimeEndChange(val: string) {
   if (!val || !endTime.value) return;
   const [h, m] = val.split(':').map(Number);
   const d = new Date(endTime.value);
@@ -189,8 +189,7 @@ function onQuickTimeEndChange(e: Event) {
   endTime.value = d.getTime();
 }
 
-function onQuickRangeStartChange(e: Event) {
-  const val = (e.target as HTMLInputElement).value;
+function onQuickRangeStartChange(val: string) {
   if (!val) return;
   const s = parseDateKey(val);
   startTime.value = startOfDayMs(s);
@@ -200,8 +199,7 @@ function onQuickRangeStartChange(e: Event) {
   dueDate.value = endTime.value;
 }
 
-function onQuickRangeEndChange(e: Event) {
-  const val = (e.target as HTMLInputElement).value;
+function onQuickRangeEndChange(val: string) {
   if (!val) return;
   const end = parseDateKey(val);
   endTime.value = endOfDayMs(end);
@@ -337,44 +335,19 @@ async function handleCreate() {
 
             <!-- Single date picker (for all_day or time_block) -->
             <div v-if="scheduleMode !== 'date_range'" class="space-y-1.5">
-              <input
-                type="date"
-                :value="startTime ? localDateKey(new Date(startTime)) : (dueDate ? localDateKey(new Date(dueDate)) : '')"
-                @change="onCustomDateChange"
-                class="w-full text-xs bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-md px-2 py-1 text-slate-700 dark:text-slate-200 outline-none focus:border-blue-500"
-              />
+              <DateInput :value="startTime ? localDateKey(new Date(startTime)) : (dueDate ? localDateKey(new Date(dueDate)) : '')" @change="onCustomDateChange" class="flex-1" />
               <div v-if="scheduleMode === 'time_block' && startTime && endTime" class="flex items-center gap-1.5">
-                <input
-                  type="time"
-                  :value="`${String(new Date(startTime).getHours()).padStart(2, '0')}:${String(new Date(startTime).getMinutes()).padStart(2, '0')}`"
-                  @change="onQuickTimeStartChange"
-                  class="flex-1 text-xs bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-md px-2 py-1 text-slate-700 dark:text-slate-200 outline-none"
-                />
+                <TimeInput :value="`${String(new Date(startTime).getHours()).padStart(2, '0')}:${String(new Date(startTime).getMinutes()).padStart(2, '0')}`" @change="onQuickTimeStartChange" class="flex-1" />
                 <span class="text-xs text-slate-400">→</span>
-                <input
-                  type="time"
-                  :value="`${String(new Date(endTime).getHours()).padStart(2, '0')}:${String(new Date(endTime).getMinutes()).padStart(2, '0')}`"
-                  @change="onQuickTimeEndChange"
-                  class="flex-1 text-xs bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-md px-2 py-1 text-slate-700 dark:text-slate-200 outline-none"
-                />
+                <TimeInput :value="`${String(new Date(endTime).getHours()).padStart(2, '0')}:${String(new Date(endTime).getMinutes()).padStart(2, '0')}`" @change="onQuickTimeEndChange" class="flex-1" />
               </div>
             </div>
 
             <!-- Multi-day date range picker -->
             <div v-else class="flex items-center gap-1">
-              <input
-                type="date"
-                :value="startTime ? localDateKey(new Date(startTime)) : ''"
-                @change="onQuickRangeStartChange"
-                class="flex-1 min-w-0 text-[11px] bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-md px-1.5 py-1 text-slate-700 dark:text-slate-200 outline-none"
-              />
+              <DateInput :value="startTime ? localDateKey(new Date(startTime)) : ''" @change="onQuickRangeStartChange" class="flex-1" />
               <span class="text-xs text-slate-400">→</span>
-              <input
-                type="date"
-                :value="endTime ? localDateKey(new Date(endTime)) : ''"
-                @change="onQuickRangeEndChange"
-                class="flex-1 min-w-0 text-[11px] bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-md px-1.5 py-1 text-slate-700 dark:text-slate-200 outline-none"
-              />
+              <DateInput :value="endTime ? localDateKey(new Date(endTime)) : ''" @change="onQuickRangeEndChange" class="flex-1" />
             </div>
 
             <div class="flex justify-end pt-1 border-t border-slate-100 dark:border-slate-700">
