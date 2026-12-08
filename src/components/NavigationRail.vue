@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed } from 'vue';
 import { useTaskStore } from '@/stores/taskStore';
+import { version as appVersion } from '../../package.json';
 import {
   CheckSquare,
   Calendar,
@@ -184,6 +185,14 @@ const syncTooltip = computed(() => {
       >
         <Power class="w-4 h-4" />
       </button>
+
+      <span
+        class="text-[10px] leading-none font-medium text-slate-400 dark:text-slate-500"
+        :title="`TickTask phiên bản ${appVersion}`"
+        :aria-label="`Phiên bản ${appVersion}`"
+      >
+        v{{ appVersion }}
+      </span>
     </div>
   </nav>
 </template>
