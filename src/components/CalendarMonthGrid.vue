@@ -3,6 +3,7 @@ import { computed } from 'vue';
 import { useTaskStore } from '@/stores/taskStore';
 import type { Task, Priority } from '@/types/task';
 import { taskDateSpan, localDateKey } from '@/utils/calendarTask';
+import { getLunarDate, formatLunarShort, formatLunarFull } from '@/utils/lunarCalendar';
 import { Check, Plus, Repeat } from 'lucide-vue-next';
 
 const emit = defineEmits<{
@@ -17,8 +18,28 @@ interface MonthDayCell {
   date: Date;
   dateStr: string;
   dayNum: number;
+  lunarLabel: string;
+  lunarTooltip: string;
+  isLunarFirstDay: boolean;
+  isLunarFullMoon: boolean;
   isCurrentMonth: boolean;
   isToday: boolean;
+}
+
+function createMonthCell(date: Date, isCurrentMonth: boolean): MonthDayCell {
+  const dateStr = localDateKey(date);
+  const lunar = getLunarDate(date);
+  return {
+    date,
+    dateStr,
+    dayNum: date.getDate(),
+    lunarLabel: formatLunarShort(lunar),
+    lunarTooltip: formatLunarFull(lunar),
+    isLunarFirstDay: lunar.day === 1,
+    isLunarFullMoon: lunar.day === 15,
+    isCurrentMonth,
+    isToday: dateStr === todayStr,
+  };
 }
 
 const monthCells = computed(() => {
@@ -39,41 +60,20 @@ const monthCells = computed(() => {
   const prevMonthLastDay = new Date(year, month, 0).getDate();
   for (let i = prevMonthPadding - 1; i >= 0; i--) {
     const d = new Date(year, month - 1, prevMonthLastDay - i);
-    const dateStr = localDateKey(d);
-    cells.push({
-      date: d,
-      dateStr,
-      dayNum: d.getDate(),
-      isCurrentMonth: false,
-      isToday: dateStr === todayStr,
-    });
+    cells.push(createMonthCell(d, false));
   }
 
   // Days of current month
   for (let d = 1; d <= lastDay.getDate(); d++) {
     const date = new Date(year, month, d);
-    const dateStr = localDateKey(date);
-    cells.push({
-      date,
-      dateStr,
-      dayNum: d,
-      isCurrentMonth: true,
-      isToday: dateStr === todayStr,
-    });
+    cells.push(createMonthCell(date, true));
   }
 
   // Padding days to fill 35 or 42 cells (complete 7-day grid)
   const remaining = (7 - (cells.length % 7)) % 7;
   for (let i = 1; i <= remaining; i++) {
     const date = new Date(year, month + 1, i);
-    const dateStr = localDateKey(date);
-    cells.push({
-      date,
-      dateStr,
-      dayNum: i,
-      isCurrentMonth: false,
-      isToday: dateStr === todayStr,
-    });
+    cells.push(createMonthCell(date, false));
   }
 
   return cells;
@@ -198,22 +198,37 @@ function handleCellClick(cell: MonthDayCell) {
           !cell.isCurrentMonth ? 'opacity-40 bg-slate-50/40 dark:bg-slate-950/20' : ''
         ]"
       >
-        <!-- Cell Header: Day Number + Add Button -->
-        <div class="flex items-center justify-between mb-1">
-          <span
-            :class="[
-              'w-6 h-6 rounded-full flex items-center justify-center text-xs font-semibold',
-              cell.isToday
-                ? 'bg-[#3B82F6] text-white shadow-sm'
-                : 'text-slate-700 dark:text-slate-200'
-            ]"
-          >
-            {{ cell.dayNum }}
-          </span>
+        <!-- Cell Header: Solar + Lunar Date + Add Button -->
+        <div class="flex items-center justify-between mb-1 gap-1">
+          <div class="flex items-center gap-1.5 min-w-0">
+            <span
+              :class="[
+                'w-6 h-6 rounded-full flex items-center justify-center text-xs font-semibold flex-shrink-0',
+                cell.isToday
+                  ? 'bg-[#3B82F6] text-white shadow-sm'
+                  : 'text-slate-700 dark:text-slate-200'
+              ]"
+            >
+              {{ cell.dayNum }}
+            </span>
+            <span
+              :title="cell.lunarTooltip"
+              :class="[
+                'text-[10px] leading-none truncate',
+                cell.isLunarFirstDay
+                  ? 'text-rose-500 dark:text-rose-400 font-semibold'
+                  : cell.isLunarFullMoon
+                    ? 'text-amber-600/90 dark:text-amber-400/90 font-medium'
+                    : 'text-slate-400 dark:text-slate-500'
+              ]"
+            >
+              {{ cell.lunarLabel }}
+            </span>
+          </div>
 
           <button
             type="button"
-            class="opacity-0 group-hover:opacity-100 p-0.5 rounded text-blue-500 hover:bg-blue-50 dark:hover:bg-blue-900/30 transition-opacity"
+            class="opacity-0 group-hover:opacity-100 p-0.5 rounded text-blue-500 hover:bg-blue-50 dark:hover:bg-blue-900/30 transition-opacity flex-shrink-0"
             title="Thêm task vào ngày này"
           >
             <Plus class="w-3.5 h-3.5" />
